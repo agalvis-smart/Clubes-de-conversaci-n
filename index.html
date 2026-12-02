@@ -324,9 +324,9 @@
 
       <div class="cols">
         <div><label for="teacher">Nombre del docente</label><input type="text" id="teacher" placeholder="Ej: Laura Gómez"></div>
-        <div><label for="code">Código de acceso</label><input type="password" id="code" placeholder="Lo entrega coordinación"></div>
+        <div><label for="code">Código de la sede</label><input type="password" id="code" placeholder="Ej: CUN-CHIA-K7Q2" autocomplete="off"></div>
       </div>
-      <label class="check"><input type="checkbox" id="remember" checked> Recordar mi nombre y código en este equipo</label>
+      <label class="check"><input type="checkbox" id="remember" checked> Recordar mi nombre y el código de la sede en este equipo</label>
 
       <label for="topic">Tema de la sesión <span class="opt">(opcional)</span></label>
       <input type="text" id="topic" placeholder="Ej: Food around the world">
@@ -477,7 +477,7 @@
       <div class="hint">Esta URL es la “llave” que conecta la página con la carpeta de Drive.</div>
       <ol class="steps">
         <li>Abre <b>script.google.com</b> → Nuevo proyecto y pega el archivo <code>Code.gs</code>.</li>
-        <li>Cambia <code>ACCESS_CODE</code> (y <code>ROOT_FOLDER_ID</code> si ya tienes la carpeta).</li>
+        <li>Cambia <code>ADMIN_CODE</code> (y <code>ROOT_FOLDER_ID</code> si ya tienes la carpeta). Los códigos de cada sede están en la pestaña <b>Sedes</b> de Smart_Portal_Datos.</li>
         <li>Ejecuta <code>setup</code> una vez y acepta los permisos.</li>
         <li>Implementar → Nueva implementación → Aplicación web · Ejecutar como <b>Yo</b> · Acceso <b>Cualquier persona</b>.</li>
         <li>Pega aquí la URL que termina en <code>/exec</code>.</li>
@@ -1998,7 +1998,7 @@ function openUpload(path){
     updCrumb();
   }
   $('teacher').value = $('teacher').value || store.get('teacher');
-  $('code').value = $('code').value || store.get('code');
+  $('code').value = savedSedeCode();
   showMsg('upMsg'); openM('upOverlay');
 }
 
@@ -2028,11 +2028,12 @@ async function doUpload(){
   const teacher = $('teacher').value.trim(), code = $('code').value.trim();
   if (!apiUrl()) return showMsg('upMsg','err','La página todavía no está conectada a Drive. Pide a coordinación que configure la URL del Apps Script.');
   if (!teacher) return showMsg('upMsg','err','Escribe tu nombre.');
-  if (!code) return showMsg('upMsg','err','Escribe el código de acceso.');
+  if (!code) return showMsg('upMsg','err','Escribe el código de tu sede.');
   if (!pickedFile) return showMsg('upMsg','err','Elige el archivo del planeador.');
 
-  if ($('remember').checked){ store.set('teacher', teacher); store.set('code', code); }
-  else { store.set('teacher',''); store.set('code',''); }
+  if ($('remember').checked){ store.set('teacher', teacher); if (code !== adminCode()) store.set(sedeCodeKey(), code.toUpperCase()); }
+  else { store.set('teacher',''); store.set(sedeCodeKey(), ''); }
+  store.set('code','');
 
   $('upBtn').disabled = true; $('upBar').classList.add('show'); showMsg('upMsg');
   try {
@@ -2060,9 +2061,9 @@ function openFiles(path){
   $('fDrive').href = driveUrl(path) || '#';
   $('fUp').onclick = () => openUpload(path);
   $('fList').innerHTML = ''; showMsg('fMsg');
-  $('fCode').value = store.get('code');
+  $('fCode').value = savedSedeCode();
   openM('fOverlay');
-  if (store.get('code')) loadFiles(); else $('fCodeBox').style.display = 'block';
+  if (savedSedeCode()) loadFiles(); else $('fCodeBox').style.display = 'block';
 }
 async function loadFiles(){
   const code = $('fCode').value.trim();
